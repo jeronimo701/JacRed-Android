@@ -1,0 +1,27 @@
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+android {
+ namespace 'jacred.app'; compileSdk 35
+ defaultConfig { applicationId 'app.jacred.mobile'; minSdk 26; targetSdk 35; versionCode 5; versionName '0.2.0'; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner' }
+ buildFeatures { buildConfig true }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget='17' }
+}
+dependencies {
+ implementation project(':engine')
+ implementation 'androidx.activity:activity-ktx:1.10.1'
+ implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+ implementation 'androidx.core:core-ktx:1.15.0'
+ androidTestImplementation 'androidx.test:runner:1.6.2'
+ androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+ androidTestImplementation 'androidx.test:core:1.6.1'
+}
+tasks.register('exportDebugApk') {
+ dependsOn 'assembleDebug'
+ doLast {
+  def out=rootProject.file('dist'); out.mkdirs()
+  def target=new File(out,"JacRed-Android-${android.defaultConfig.versionName}.apk")
+  java.nio.file.Files.copy(layout.buildDirectory.file('outputs/apk/debug/app-debug.apk').get().asFile.toPath(),target.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+  def hash=java.security.MessageDigest.getInstance('SHA-256').digest(target.bytes).encodeHex().toString()
+  new File(out,"JacRed-Android-${android.defaultConfig.versionName}-SHA256.txt").text="${hash}  ${target.name}\n"
+ }
+}

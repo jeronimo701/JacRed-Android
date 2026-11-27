@@ -1,0 +1,5 @@
+JacRed Android 0.2.0: independently implemented Android client and compatible JSON FileDB index.
+Protocol reference: jacred-fdb/jacred commit 5680a312546f002fa5afba6f81b918f17f4dc721, AGPL-3.0. No C# server code is compiled or run in this APK.
+AndroidX (Apache-2.0), Kotlin (Apache-2.0), Android system SQLite. Own Neon search/Keystore/Deck patterns reused.
+
+Zstandard decoding: zstd-jni 1.5.7-7, BSD-2-Clause JNI bindings, Zstandard BSD license. See licenses/zstd-jni-BSD.txt and licenses/zstd-BSD.txt.

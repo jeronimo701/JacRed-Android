@@ -1,0 +1,4 @@
+https://repo.maven.apache.org/maven2/com/github/luben/zstd-jni/1.5.7-7/zstd-jni-1.5.7-7.aar
+Mirror: https://maven-central.storage-download.googleapis.com/maven2/
+SHA256 6269fd03f9819d356d067a7f43fa6091058948e855676a2cfef173585187ff59
+Verified against Maven SHA1 0d890bb333966b2b39f18b6b05b2264c87160489 on 2026-11-25

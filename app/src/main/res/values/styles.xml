@@ -1,0 +1,9 @@
+<resources>
+ <style name="JacTheme" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:fontFamily">sans</item><item name="android:colorAccent">#FF675F</item>
+  <item name="android:windowBackground">#101216</item><item name="android:colorBackground">#101216</item>
+  <item name="android:textColorPrimary">#F1F3F7</item><item name="android:textColorSecondary">#A1A9B7</item>
+  <item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>
+ </style>
+ <color name="icon_background">#15181D</color>
+</resources>

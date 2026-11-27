@@ -1,0 +1,4 @@
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+android { namespace 'jacred.engine'; compileSdk 35; defaultConfig { minSdk 26 }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }; kotlinOptions { jvmTarget='17' } }
+dependencies { api project(':core'); implementation files('libs/zstd-jni-1.5.7-7.aar') }
