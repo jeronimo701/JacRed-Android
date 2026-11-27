@@ -1,0 +1,2 @@
+# Deliberate credential-redaction fixture in loopback test; not a live token.
+c95b36da5a22a77b7fad213b9c29194e4db3190f:core/src/test/java/jacred/core/SnapshotDownloadTest.java:generic-api-key:79
