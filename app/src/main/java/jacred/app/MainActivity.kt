@@ -88,12 +88,47 @@ class MainActivity:ComponentActivity(){
  private fun syncBrowser(){if(::browser.isInitialized){if(visible&&config.done&&config.browserInput)browser.start()else browser.stop()}}
  override fun onConfigurationChanged(newConfig:Configuration){super.onConfigurationChanged(newConfig);page.layoutParams=FrameLayout.LayoutParams(minOf(resources.displayMetrics.widthPixels,dp(if(tvMode())1100 else 860)),-1,Gravity.CENTER_HORIZONTAL)}
  override fun onDestroy(){if(::browser.isInitialized)browser.stop();cancel?.stop();request?.cancel();super.onDestroy()}
+ private var queryDraft:String?=null
+ private var lastResultKey:String?=null
+ private var renderedFocusScope=""
+ private var renderedPage:LinearLayout?=null
+ private val lastFocus=mutableMapOf<String,String>()
+ private fun focusScope()=if(screen=="wizard")"wizard:"+config.step else screen
+ private fun focusKey(view:View):String=when(view){
+  is ListView->"results:list"
+  is EditText->"field:"+view.hint
+  is TextView->"control:"+(view.contentDescription?:view.text)
+  else->""
+ }
+ private fun saveTvFocus(){
+  if(!tvMode())return
+  val v=renderedPage?.findFocus()?:return
+  if(v is ListView)lastResultKey=(v.selectedItem as? Hit)?.key
+  focusKey(v).takeIf{it.isNotEmpty()}?.let{lastFocus[renderedFocusScope]=it}
+ }
+ private fun restoreTvFocus(scope:String){
+  if(!tvMode())return
+  val frame=page
+  renderedPage=frame;renderedFocusScope=scope
+  frame.post{
+   if(frame!==page||!frame.isAttachedToWindow)return@post
+   val candidates=frame.getFocusables(View.FOCUS_FORWARD).filter{it.isEnabled}
+   val saved=lastFocus[scope]
+   val target=candidates.firstOrNull{saved!=null&&focusKey(it)==saved}
+     ?:frame.findViewWithTag<View>("tv-default")?.takeIf{it.isFocusable&&it.isShown}
+     ?:candidates.firstOrNull{it !is EditText}
+     ?:candidates.firstOrNull()
+   target?.requestFocus()
+  }
+ }
  private fun render(){
+  saveTvFocus()
   syncBrowser()
   rowsView=null;countView=null;importLabel=null;browserLabel=null;beforeNext=null;root.removeAllViews()
   page=column().apply{setPadding(dp(if(tvMode())32 else 18),dp(if(tvMode())22 else 12),dp(if(tvMode())32 else 18),dp(12))}
   root.addView(page,FrameLayout.LayoutParams(minOf(resources.displayMetrics.widthPixels,dp(if(tvMode())1100 else 860)),-1,Gravity.CENTER_HORIZONTAL))
   when(screen){"wizard"->wizard();"settings"->settings();"browser"->browserPage();"data"->dataPage();"results"->results();else->home()}
+  restoreTvFocus(focusScope())
  }
  private fun header(title:String,back:Boolean=screen!="home",action:(()->Unit)?=null){
   val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
@@ -105,12 +140,12 @@ class MainActivity:ComponentActivity(){
  private fun body():LinearLayout {val content=column();val scroll=ScrollView(this).apply{isFillViewport=true;addView(content)};page.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));return content}
  private fun addButton(parent:LinearLayout,label:String,primary:Boolean=false,action:()->Unit){parent.addView(button(label,primary,action),LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})}
  private fun edit(parent:LinearLayout,hint:String,value:String="",secret:Boolean=false):EditText {
-  val field=EditText(this).apply{this.hint=hint;setText(value);textSize=16f;isSingleLine=true;inputType=if(secret)InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT;isSaveEnabled=!secret}
+  val field=EditText(this).apply{this.hint=hint;setText(value);textSize=16f;isSingleLine=true;inputType=if(secret)InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT;isSaveEnabled=!secret;if(tvMode()){background=surface();setTextColor(INK);setPadding(dp(12),dp(6),dp(12),dp(6));minHeight=dp(54)}}
   parent.addView(field,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)});return field
  }
  private fun watch(field:EditText,change:(String)->Unit){field.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){change(s.toString())};override fun afterTextChanged(s:Editable?) {}})}
- private fun check(parent:LinearLayout,title:String,value:Boolean,change:(Boolean)->Unit):CheckBox=CheckBox(this).apply{text=title;isChecked=value;parent.addView(this);setOnCheckedChangeListener{_,v->change(v)}}
- private fun choices(parent:LinearLayout,labels:List<String>,selected:Int,onSelect:(Int)->Unit){val group=RadioGroup(this);labels.forEachIndexed{i,label->group.addView(RadioButton(this).apply{id=View.generateViewId();text=label;tag=i;isChecked=i==selected})};group.setOnCheckedChangeListener{g,id->(g.findViewById<RadioButton>(id)?.tag as? Int)?.let(onSelect)};parent.addView(group)}
+ private fun check(parent:LinearLayout,title:String,value:Boolean,change:(Boolean)->Unit):CheckBox=CheckBox(this).apply{text=title;isChecked=value;if(tvMode()){background=surface();minHeight=dp(54)};parent.addView(this);setOnCheckedChangeListener{_,v->change(v)}}
+ private fun choices(parent:LinearLayout,labels:List<String>,selected:Int,onSelect:(Int)->Unit){val group=RadioGroup(this);labels.forEachIndexed{i,label->group.addView(RadioButton(this).apply{id=View.generateViewId();text=label;tag=i;isChecked=i==selected;if(tvMode()){background=surface();minHeight=dp(54)}})};group.setOnCheckedChangeListener{g,id->(g.findViewById<RadioButton>(id)?.tag as? Int)?.let(onSelect)};parent.addView(group)}
  private fun wizardSteps()=listOf(0,2,3,4,6)
  private fun wizard(){
   val steps=wizardSteps();if(config.step !in steps)config.step=steps.firstOrNull{it>config.step}?:6
@@ -146,7 +181,20 @@ class MainActivity:ComponentActivity(){
   choices(parent,listOf("JacRed Native API","Jackett API"),if(kind)1 else 0){kind=it==1}
   val save=check(parent,"Сохранить ключ на устройстве",secrets.saved(config.server)){}
   watch(url){key.setText("");save.isChecked=false}
-  val persist={val base=Query.base(url.text.toString());secrets.put(base,key.text.toString(),save.isChecked);config.server=base;config.jackett=kind}
+  parent.space()
+  parent.note("Резервный Jackett для Native. Без адреса попробуем Jackett API на том же сервере без ключа Native.")
+  val fallback=edit(parent,"Адрес резервного Jackett",config.fallbackJackett)
+  val fallbackSlot="jackett-fallback:"+config.fallbackJackett
+  val fallbackKey=edit(parent,"Отдельный ключ резервного Jackett",runCatching{secrets.get(fallbackSlot)}.getOrDefault(""),true)
+  val fallbackSave=check(parent,"Сохранить ключ резервного Jackett",secrets.saved(fallbackSlot)){}
+  watch(fallback){fallbackKey.setText("");fallbackSave.isChecked=false}
+  val persist={
+   val base=Query.base(url.text.toString())
+   val backup=fallback.text.toString().trim().takeIf{it.isNotEmpty()}?.let{Query.base(it)}.orEmpty()
+   secrets.put(base,key.text.toString(),save.isChecked)
+   if(backup.isNotEmpty())secrets.put("jackett-fallback:"+backup,fallbackKey.text.toString(),fallbackSave.isChecked)
+   config.server=base;config.jackett=kind;config.fallbackJackett=backup
+  }
   beforeNext=persist
   addButton(parent,"Проверить подключение"){runCatching{persist();probe()}.onFailure{message(it.message?:"Проверь адрес")}}
   if(screen!="wizard")addButton(parent,"Сохранить",true){runCatching{persist();screen=if(formParent=="settings")"settings"else "home";render()}.onFailure{message(it.message?:"Проверь адрес")}}
@@ -197,7 +245,7 @@ class MainActivity:ComponentActivity(){
   if(wide){searchBox.setPadding(0,0,dp(28),0);columns.addView(searchBox,LinearLayout.LayoutParams(0,-2,3f));columns.addView(controls,LinearLayout.LayoutParams(0,-2,2f))}else{columns.addView(searchBox);columns.addView(controls)}
   content.addView(columns)
   searchBox.addView(text("Что будем искать?",if(tvMode())28 else 24,bold=true))
-  val query=edit(searchBox,"Название, код KP/IMDb или ссылка",incoming.ifBlank{config.lastQuery});incoming="";query.imeOptions=EditorInfo.IME_ACTION_SEARCH
+  val query=edit(searchBox,"Название, код KP/IMDb или ссылка",incoming.ifBlank{queryDraft?:config.lastQuery});queryDraft=query.text.toString();incoming="";watch(query){queryDraft=it};query.imeOptions=EditorInfo.IME_ACTION_SEARCH
   val run={search(query.text.toString())};query.setOnEditorActionListener{_,action,_->if(action==EditorInfo.IME_ACTION_SEARCH){run();true}else false}
   val searchButton=button("Найти торренты",true,run);searchBox.addView(searchButton,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
   addButton(searchBox,"Сервер поиска"){formPage("Сервер поиска"){serverFields(it)}}
@@ -205,15 +253,26 @@ class MainActivity:ComponentActivity(){
   controls.addView(text("Ввод с телефона",18,bold=true));browserLabel=text(browser.state.value.summary(),if(tvMode())18 else 14,true).also{controls.addView(it)}
   addButton(controls,"Подключить телефон / компьютер"){openBrowserPage()}
   addButton(controls,"Открыть magnet или .torrent"){openTorrentMenu()}
-  addButton(controls,"Избранное · ${config.favorites().size}"){batch=Batch(config.favorites());resultTitle="Избранное";resultOrigin="Сохранённые раздачи";screen="results";render()}
+  addButton(controls,"Избранное · ${config.favorites().size}"){lastResultKey=null;batch=Batch(config.favorites());resultTitle="Избранное";resultOrigin="Сохранённые раздачи";screen="results";render()}
   val history=config.history();if(history.isNotEmpty()){content.space();content.addView(text("Последние запросы",18,bold=true));history.take(if(tvMode())5 else 8).forEach{q->addButton(content,q){search(q)}}}
   content.space();content.note("JacRed ${BuildConfig.VERSION_NAME} · ${if(tvMode())"Android TV · OK — выбрать, Назад — вернуться"else "Телефон / планшет"}")
-  if(tvMode())searchButton.post{searchButton.requestFocus()}
+  searchButton.tag="tv-default"
  }
- private fun search(raw:String){runCatching{val q=Query.normalize(raw);config.lastQuery=q;config.remember(q)
-  task("Поиск на сервере",{token->Api.search(config.server,secrets.get(config.server),q,config.jackett,token)},{error->
+ private fun search(raw:String){runCatching{val q=Query.normalize(raw);queryDraft=q;config.lastQuery=q;config.remember(q)
+  val primary=config.server;val manuallyJackett=config.jackett
+  val configuredBackup=config.fallbackJackett;val backup=configuredBackup.ifBlank{primary}
+  task("Поиск на сервере",{token->
+   val retry:jacred.core.SearchFailover.Attempt<Pair<Batch,String>>?=if(manuallyJackett)null else jacred.core.SearchFailover.Attempt{
+    val key=if(configuredBackup.isBlank())"" else secrets.get("jackett-fallback:"+configuredBackup)
+    Api.search(backup,key,q,true,token) to (Uri.parse(backup).host.orEmpty()+" · Jackett")
+   }
+   jacred.core.SearchFailover.search(
+    {Api.search(primary,secrets.get(primary),q,manuallyJackett,token) to Uri.parse(primary).host.orEmpty()},
+    retry,{token.check()}
+   )
+  },{error->
    AlertDialog.Builder(this).setTitle("Не удалось выполнить поиск").setMessage(error.message?:"Проверь сеть и сервер").setPositiveButton("Повторить"){_,_->search(q)}.setNeutralButton("Сервер"){_,_->formPage("Сервер поиска"){serverFields(it)}}.setNegativeButton("Закрыть",null).show()
-  }){result->batch=result;resultTitle="Результаты";resultOrigin="$q · ${Uri.parse(config.server).host}";screen="results";render()}
+  }){result->if(screen!="results")lastResultKey=null;batch=result.first;resultTitle="Результаты";resultOrigin="$q · ${result.second}";screen="results";render()}
  }.onFailure{message(it.message?:"Проверь запрос")}}
  private fun results(){
   header(resultTitle)
@@ -224,10 +283,13 @@ class MainActivity:ComponentActivity(){
   countView=text("",13,true).also{page.addView(it)}
   rowsView=ListView(this).apply{divider=null;dividerHeight=0;itemsCanFocus=false;isFocusable=true;setDrawSelectorOnTop(true);selector=android.graphics.drawable.GradientDrawable().apply{setColor(android.graphics.Color.TRANSPARENT);cornerRadius=dp(14).toFloat();setStroke(dp(3),ACCENT)}
    setOnKeyListener{_,key,event->if(key in listOf(KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_NUMPAD_ENTER)){if(event.action==KeyEvent.ACTION_UP&&!event.isCanceled&&selectedItemPosition>=0)performItemClick(selectedView,selectedItemPosition,selectedItemId);true}else false}
+    tag="tv-default"
   };page.addView(rowsView,LinearLayout.LayoutParams(-1,0,1f));updateResults()
  }
  private fun updateResults(){
-  val selected=rowsView?.selectedItemPosition?:0
+  val list=rowsView
+  val selected=list?.selectedItemPosition?:0
+  val previous=(list?.selectedItem as? Hit)?.key ?: lastResultKey
   if(resultTitle=="Избранное")batch=Batch(config.favorites())
   sortButton?.text=mapOf("seeds" to "Сиды ↓","size" to "Размер ↓","name" to "Название","date" to "Дата ↓")[config.sort]?:"Сиды ↓"
   qualityButton?.text=if(config.quality==0)"Любое качество"else "${config.quality}p"
@@ -235,7 +297,11 @@ class MainActivity:ComponentActivity(){
   val shown=ordered(batch.items,config.sort,config.selected,config.quality);countView?.text="${shown.size} результатов${if(batch.limited)" · сервер/индекс ограничен первыми 2000" else ""}${if(shown.isEmpty())" · попробуй другое название или убери фильтры" else ""}"
   rowsView?.adapter=HitRows(this,shown,config.favorites().map{it.key}.toSet())
   rowsView?.setOnItemClickListener{_,_,i,_->actions(shown[i])};rowsView?.setOnItemLongClickListener{_,_,i,_->config.favorite(shown[i]);updateResults();true}
-  if(tvMode()&&shown.isNotEmpty())rowsView?.post{rowsView?.requestFocus();rowsView?.setSelection(selected.coerceIn(0,shown.lastIndex))}
+  list?.isFocusable=shown.isNotEmpty()
+  if(tvMode()&&shown.isNotEmpty()&&list!=null)list.post{
+   if(rowsView===list)list.setSelection(shown.indexOfFirst{it.key==previous}.takeIf{it>=0}?:selected.coerceIn(0,shown.lastIndex))
+  }
+  if(tvMode()&&shown.isEmpty()&&list?.hasFocus()==true)sortButton?.requestFocus()
  }
  private fun actions(hit:Hit){
   val entries=mutableListOf<Pair<String,()->Unit>>()
@@ -303,7 +369,7 @@ class MainActivity:ComponentActivity(){
   addButton(content,"Скопировать адрес"){val url=browser.state.value.url;if(url.isBlank())message("Адрес появится после подключения к домашней сети")else{getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("JacRed",url));android.widget.Toast.makeText(this,"Адрес скопирован",android.widget.Toast.LENGTH_SHORT).show()}}
   content.note("Страница передаёт только поисковый запрос. Работает, пока JacRed открыт; при сворачивании подключение закрывается. Код меняется при новом подключении. Если связь не устанавливается, проверь, что Wi-Fi не гостевой и в роутере не включена изоляция устройств.")
  }
- private fun formPage(title:String,build:(LinearLayout)->Unit){formParent=if(screen=="settings")"settings"else "home";screen="form";root.removeAllViews();page=column().apply{setPadding(dp(if(tvMode())32 else 18),dp(if(tvMode())22 else 12),dp(if(tvMode())32 else 18),dp(12))};root.addView(page,FrameLayout.LayoutParams(minOf(resources.displayMetrics.widthPixels,dp(if(tvMode())1100 else 860)),-1,Gravity.CENTER_HORIZONTAL));header(title);build(body())}
+ private fun formPage(title:String,build:(LinearLayout)->Unit){saveTvFocus();formParent=if(screen in setOf("settings","results","data","browser"))screen else "home";screen="form";root.removeAllViews();page=column().apply{setPadding(dp(if(tvMode())32 else 18),dp(if(tvMode())22 else 12),dp(if(tvMode())32 else 18),dp(12))};root.addView(page,FrameLayout.LayoutParams(minOf(resources.displayMetrics.widthPixels,dp(if(tvMode())1100 else 860)),-1,Gravity.CENTER_HORIZONTAL));header(title);build(body());restoreTvFocus("form:"+title)}
  private fun torrSettings(){formPage("TorrServer"){content->
   val url=edit(content,"http://сервер:8090",config.torr);val user=edit(content,"Логин, если нужен",config.torrUser);val secretKey="torr:"+config.torr+":"+config.torrUser
   val pass=edit(content,"Пароль",runCatching{secrets.get(secretKey)}.getOrDefault(""),true);val save=check(content,"Сохранить пароль",secrets.saved(secretKey)){}

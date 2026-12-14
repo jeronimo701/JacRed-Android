@@ -3,6 +3,7 @@ package jacred.engine
 import android.util.JsonReader
 import android.util.JsonToken
 import jacred.core.Query
+import jacred.core.SearchFailover
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -15,7 +16,7 @@ object Api {
         c.setRequestProperty("User-Agent","JacRedAndroid/0.2.0");c.setRequestProperty("Accept","application/json")
         if(key.isNotBlank()){require(!key.contains('\n')&&!key.contains('\r'));c.setRequestProperty("X-Api-Key",key)}
         val status=try{c.responseCode}catch(error:Exception){c.disconnect();cancel.connection=null;throw error}
-        if(status !in 200..299){c.disconnect();throw IOException(when(status){401->"HTTP 401: серверу нужен API-ключ";403->"HTTP 403: сервер отклонил доступ. Проверь адрес, ключ и VPN";429->"HTTP 429: слишком много запросов. Попробуй позднее";in 300..399->"Сервер перенаправляет запрос. Укажи конечный адрес API";else->"Сервер ответил HTTP $status"})}
+        if(status !in 200..299){c.disconnect();cancel.connection=null;throw SearchFailover.HttpFailure(status,when(status){401->"HTTP 401: серверу нужен API-ключ";403->"HTTP 403: сервер отклонил доступ. Проверь адрес, ключ и VPN";429->"HTTP 429: слишком много запросов. Попробуй позднее";in 300..399->"Сервер перенаправляет запрос. Укажи конечный адрес API";else->"Сервер ответил HTTP $status"})}
         return c
     }
     fun search(base:String,key:String,query:String,jackett:Boolean,cancel:Cancel):Batch {
@@ -25,6 +26,8 @@ object Api {
             val hits=ArrayList<Hit>();var count=0
             c.inputStream.use{input->Formats.results(BoundedInput(input,16L*1024*1024,cancel).reader(Charsets.UTF_8),cancel){if(count++<2000)hits+=it}}
             return Batch(deduplicate(hits),count>2000)
+        } catch(error:IllegalStateException){
+            throw IOException("Некорректный ответ API поиска",error)
         } finally {c.disconnect();cancel.connection=null}
     }
     fun trackers(base:String,key:String,cancel:Cancel):List<String>{

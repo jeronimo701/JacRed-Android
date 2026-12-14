@@ -4,10 +4,11 @@ import android.util.JsonReader
 import android.util.JsonToken
 import java.io.Reader
 import java.io.IOException
+import jacred.core.VideoQuality
 
 /** Streaming readers for the pinned upstream's arrays and FileDB URL dictionaries. */
 object Formats {
-    private val scalarFields=setOf("title","name","originalname","tracker","trackername","magnet","magneturi","link","url","size","seeders","sid","pir","quality","updatetime","publishdate","createdate","createtime","torrentfile","torrenturl","downloadurl","download","details")
+    private val scalarFields=setOf("title","name","originalname","tracker","trackername","magnet","magneturi","link","url","size","seeders","sid","pir","quality","resolution","updatetime","publishdate","createdate","createtime","torrentfile","torrenturl","downloadurl","download","details")
     fun document(input:Reader,cancel:Cancel,emit:(Hit)->Unit)=read(input,cancel,false,emit)
     fun results(input:Reader,cancel:Cancel,emit:(Hit)->Unit)=read(input,cancel,true,emit)
     private fun read(input:Reader,cancel:Cancel,api:Boolean,emit:(Hit)->Unit){
@@ -33,7 +34,7 @@ object Formats {
     }
     private fun record(r:JsonReader,fallback:String):Hit? {
         var title="";var name="";var original="";var tracker="";var link="";var page=fallback;var torrent=""
-        var bytes=-1L;var seeds=-1;var sid=-1;var peers=false;var quality=0;var date=""
+        var bytes=-1L;var seeds=-1;var sid=-1;var peers=false;var quality=0;var resolution=0;var date=""
         r.beginObject()
         while(r.hasNext()){
             val field=r.nextName()
@@ -53,13 +54,14 @@ object Formats {
                 "seeders"->seeds=value.toIntOrNull()?:-1
                 "sid"->sid=value.toIntOrNull()?:-1
                 "pir"->peers=true
-                "quality"->quality=value.toIntOrNull()?:0
+                "quality"->VideoQuality.metadata(value).takeIf{it>0}?.let{quality=it}
+                "resolution"->VideoQuality.metadata(value).takeIf{it>0}?.let{resolution=it}
                 "updatetime","publishdate","createdate","createtime"->if(value>date)date=value
             }
         };r.endObject()
         if(title.isBlank())title=name
         if(title.isBlank())return null
-        if(quality==0)quality=Regex("(?<![0-9])(2160|1080|720|480)p?(?![0-9])",RegexOption.IGNORE_CASE).find(title)?.groupValues?.get(1)?.toIntOrNull()?:if(Regex("(?i)\\b4k\\b").containsMatchIn(title))2160 else 0
+        if(quality==0)quality=resolution.takeIf{it>0}?:VideoQuality.title(title)
         if(link.isBlank()&&fallback.startsWith("magnet:?"))link=fallback
         // In pinned FileDB/native results sid+pir are peers. A bare sid may be an ID.
         if(seeds<0&&peers)seeds=sid

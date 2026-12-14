@@ -1,9 +1,31 @@
 <resources>
  <style name="JacTheme" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:alertDialogTheme">@style/JacDialogTheme</item>
   <item name="android:fontFamily">sans</item><item name="android:colorAccent">#FF675F</item>
   <item name="android:windowBackground">#101216</item><item name="android:colorBackground">#101216</item>
   <item name="android:textColorPrimary">#F1F3F7</item><item name="android:textColorSecondary">#A1A9B7</item>
   <item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>
  </style>
  <color name="icon_background">#15181D</color>
+ <style name="JacDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+  <item name="android:windowBackground">@drawable/jac_dialog_panel</item>
+  <item name="android:colorBackground">#15181D</item>
+  <item name="android:colorAccent">#FF675F</item>
+  <item name="android:textColorPrimary">#F1F3F7</item>
+  <item name="android:textColorSecondary">#A1A9B7</item>
+  <item name="android:buttonBarButtonStyle">@style/JacDialogButton</item>
+  <item name="android:buttonBarPositiveButtonStyle">@style/JacDialogButton</item>
+  <item name="android:buttonBarNegativeButtonStyle">@style/JacDialogButton</item>
+  <item name="android:buttonBarNeutralButtonStyle">@style/JacDialogButton</item>
+  <item name="android:listChoiceBackgroundIndicator">@drawable/jac_dialog_focus</item>
+ </style>
+ <style name="JacDialogButton" parent="android:style/Widget.Material.Button.Borderless">
+  <item name="android:background">@drawable/jac_dialog_focus</item>
+  <item name="android:textColor">#FF918B</item>
+  <item name="android:textAllCaps">false</item>
+  <item name="android:minHeight">48dp</item>
+  <item name="android:paddingLeft">12dp</item>
+  <item name="android:paddingRight">12dp</item>
+ </style>
 </resources>
+

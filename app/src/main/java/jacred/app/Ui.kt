@@ -38,7 +38,19 @@ internal class HitRows(private val context:Context,private val hits:List<Hit>,pr
  override fun getView(position:Int,convert:View?,parent:ViewGroup):View {
   val hit=hits[position];val outer=(convert as? FrameLayout)?:FrameLayout(context);outer.removeAllViews();outer.setPadding(0,context.dp(5),0,context.dp(5))
   val box=context.column().apply{background=context.surface();setPadding(context.dp(14),context.dp(14),context.dp(14),context.dp(14))}
-  box.addView(context.text((if(hit.key in favorites)"★ " else "")+hit.title,16,bold=true))
+  val title=context.text((if(hit.key in favorites)"★ " else "")+hit.title,16,bold=true)
+  if(hit.quality>0){
+   val heading=LinearLayout(context).apply{gravity=Gravity.TOP}
+   heading.addView(title,LinearLayout.LayoutParams(0,-2,1f))
+   val quality=context.text("${hit.quality}p",12,bold=true).apply{
+    isFocusable=false;isClickable=false
+    setTextColor(0xFFFF918B.toInt())
+    setPadding(context.dp(8),context.dp(3),context.dp(8),context.dp(3))
+    background=context.surface(active=true)
+   }
+   heading.addView(quality,LinearLayout.LayoutParams(-2,-2).apply{marginStart=context.dp(8)})
+   box.addView(heading,LinearLayout.LayoutParams(-1,-2))
+  }else box.addView(title)
   box.addView(context.text("${bytes(hit.bytes)}  ·  Сиды: ${if(hit.seeds<0)"—" else hit.seeds}  ·  ${hit.tracker}",13,true).apply{setPadding(0,context.dp(9),0,0)})
   if(hit.link.isBlank()&&hit.torrent.isBlank())box.addView(context.text("Доступна страница источника",12,true))
   box.addView(context.text(listOfNotNull(if(jacred.core.TransferPolicy.magnet(hit.link))"magnet" else null,if(hit.torrent.isNotBlank()||hit.link.startsWith("http"))"файл .torrent" else null).joinToString("  ·  "),12,true))

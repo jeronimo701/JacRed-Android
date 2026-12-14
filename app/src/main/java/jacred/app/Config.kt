@@ -9,6 +9,7 @@ class Config(context:Context){
  val prefs=context.getSharedPreferences("jacred",Context.MODE_PRIVATE)
  var mode:String get()=prefs.getString("mode","online")!!;set(v){prefs.edit().putString("mode",v).apply()}
  var server:String get()=prefs.getString("server","https://jac.red")!!;set(v){prefs.edit().putString("server",v).apply()}
+ var fallbackJackett:String get()=prefs.getString("fallbackJackett","")!!;set(v){prefs.edit().putString("fallbackJackett",v).apply()}
  var jackett:Boolean get()=prefs.getBoolean("jackett",false);set(v){prefs.edit().putBoolean("jackett",v).apply()}
  var interfaceMode:String get()=prefs.getString("interfaceMode","auto")!!;set(v){prefs.edit().putString("interfaceMode",v).apply()}
  var browserInput:Boolean get()=prefs.getBoolean("browserInput",true);set(v){prefs.edit().putBoolean("browserInput",v).apply()}

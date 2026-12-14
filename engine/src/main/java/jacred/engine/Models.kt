@@ -1,6 +1,7 @@
 package jacred.engine
 
 import jacred.core.Query
+import jacred.core.VideoQuality
 import java.io.InterruptedIOException
 import java.net.HttpURLConnection
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,6 +25,6 @@ fun deduplicate(hits:List<Hit>):List<Hit> {
 }
 fun ordered(hits:List<Hit>,sort:String,trackers:Set<String>,quality:Int):List<Hit> {
     val selected=trackers.map{it.lowercase(java.util.Locale.ROOT)}.toSet()
-    val list=deduplicate(hits.filter{(selected.isEmpty()||it.tracker.lowercase(java.util.Locale.ROOT) in selected)&&(quality==0||it.quality==quality||Regex("(?<![0-9])${quality}p?(?![0-9])",RegexOption.IGNORE_CASE).containsMatchIn(it.title))})
+    val list=deduplicate(hits.filter{(selected.isEmpty()||it.tracker.lowercase(java.util.Locale.ROOT) in selected)&&(quality==0||(it.quality.takeIf{q->q>0}?:VideoQuality.title(it.title))==quality)})
     return when(sort){"size"->list.sortedByDescending{it.bytes};"name"->list.sortedBy{it.title.lowercase()};"date"->list.sortedByDescending{it.date};else->list.sortedByDescending{it.seeds}}
 }
