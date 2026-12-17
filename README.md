@@ -2,21 +2,23 @@
 
 # JacRed Android
 
-Android-клиент для JacRed и jac.red: онлайн-поиск раздач, magnet и .torrent, интерфейс телефона и Android TV.
+[**Скачать последнюю версию**](https://github.com/jeronimo701/JacRed-Android/releases/latest) · [Все выпуски](https://github.com/jeronimo701/JacRed-Android/releases)
 
-**[Скачать 0.2.1](https://github.com/jeronimo701/JacRed-Android/releases/tag/v0.2.1) · [Последний релиз](https://github.com/jeronimo701/JacRed-Android/releases/latest) · [Что изменилось](CHANGELOG.md) · [Все проекты](https://jeronimo701.github.io/)**
+[![Добавить в Obtainium](docs/add-to-obtainium.svg)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fjeronimo701%2FJacRed-Android)
+
+Для автоматических обновлений установите [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), затем нажмите кнопку выше и подтвердите добавление приложения.
+
+Android-клиент для JacRed и jac.red: онлайн-поиск раздач, magnet и .torrent, интерфейс телефона и Android TV.
 
 | Требования | Версия | Пакет |
 |---|---|---|
 | Android 8.0+ | 0.2.1 · debug APK | `app.jacred.mobile` |
-
 
 ## Скриншоты
 
 Сохранён реальный скриншот предыдущей версии 0.2.0 на Android 15. Новые кадры 0.2.1 при публикации не снимались.
 
 <p><img src="docs/screenshots/search-0.2.0.png" alt="Мастер настройки JacRed Android 0.2.0" width="320"> </p>
-
 
 ## Что умеет
 
@@ -44,7 +46,7 @@ Android-клиент для JacRed и jac.red: онлайн-поиск разд�
 
 | Файл | Скачать |
 |---|---|
-| `JacRed-Android-0.2.1.apk` | [APK](https://github.com/jeronimo701/JacRed-Android/releases/download/v0.2.1/JacRed-Android-0.2.1.apk) |
+| APK последнего выпуска | [APK](https://github.com/jeronimo701/JacRed-Android/releases/latest) |
 
 Сборки подписаны отладочным сертификатом. Для обновления поверх прежней установки подпись должна совпадать. Контрольные суммы — `SHA256SUMS.txt` в релизе.
 
